@@ -9,6 +9,9 @@ import java.util.UUID;
 
 @Service
 public class BookService {
+
+    private long nextId = 3;
+
     private final List<Book> books = new ArrayList<>(List.of(
             new Book("1", "Dune", "Frank Herbert", 1965),
             new Book("2", "The Left Hand of Darkness", "Ursula K. Le Guin", 1969)
@@ -25,8 +28,7 @@ public class BookService {
     }
 
     public Book add(String title, String author, int publishedYear) {
-        Book book = new Book(
-                UUID.randomUUID().toString(),
+        Book book = new Book(String.valueOf(nextId++),
                 title,
                 author,
                 publishedYear
