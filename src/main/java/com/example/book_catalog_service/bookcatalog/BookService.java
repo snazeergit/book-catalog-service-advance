@@ -1,39 +1,71 @@
 package com.example.book_catalog_service.bookcatalog;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class BookService {
+    private final BookRepository bookRepository;
+    private final AuthorRepository authorRepository;
 
-    private long nextId = 3;
-
-    private final List<Book> books = new ArrayList<>(List.of(
-            new Book("1", "Dune", "Frank Herbert", 1965),
-            new Book("2", "The Left Hand of Darkness", "Ursula K. Le Guin", 1969)
-    ));
-
-    public List<Book> findAll() {
-        return List.copyOf(books);
+    public BookService(BookRepository bookRepository, AuthorRepository authorRepository) {
+        this.bookRepository = bookRepository;
+        this.authorRepository = authorRepository;
     }
 
-    public Optional<Book> findById(String id) {
-        return books.stream()
-                .filter(book -> book.id().equals(id))
-                .findFirst();
-    }
-
-    public Book add(String title, String author, int publishedYear) {
-        Book book = new Book(String.valueOf(nextId++),
-                title,
-                author,
-                publishedYear
+    @Transactional(readOnly = true)
+    public BookPage findBooks(int page, int size) {
+        Page<Book> result = bookRepository.findAllByOrderByIdAsc(
+                PageRequest.of(page, size, Sort.by("id").ascending())
         );
-        books.add(book);
-        return book;
+        return new BookPage(
+                result.getContent(),
+                result.getNumber(),
+                result.getSize(),
+                Math.toIntExact(result.getTotalElements()),
+                result.getTotalPages()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Book> findBookById(String id) {
+        return parseId(id).flatMap(bookRepository::findById);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Author> findAuthors() {
+        return authorRepository.findAllByOrderByNameAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Author> findAuthorById(String id) {
+        return parseId(id).flatMap(authorRepository::findById);
+    }
+
+    @Transactional
+    public Book add(AddBookInput input) {
+        String authorName = input.authorName().trim();
+        Author author = authorRepository.findByNameIgnoreCase(authorName)
+                .orElseGet(() -> authorRepository.save(new Author(authorName)));
+
+        return bookRepository.save(new Book(
+                input.title().trim(),
+                input.publishedYear(),
+                author
+        ));
+    }
+
+    private Optional<Long> parseId(String id) {
+        try {
+            return Optional.of(Long.parseLong(id));
+        } catch (NumberFormatException exception) {
+            return Optional.empty();
+        }
     }
 }

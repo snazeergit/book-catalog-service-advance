@@ -1,15 +1,37 @@
 type Book {
     id: ID!
     title: String!
-    author: String!
+    author: Author!
+    publishedYear: Int!
+}
+
+type Author {
+    id: ID!
+    name: String!
+    books: [Book!]!
+}
+
+type BookPage {
+    content: [Book!]!
+    page: Int!
+    size: Int!
+    totalElements: Int!
+    totalPages: Int!
+}
+
+input AddBookInput {
+    title: String!
+    authorName: String!
     publishedYear: Int!
 }
 
 type Query {
-    books: [Book!]!
+    books(page: Int = 0, size: Int = 10): BookPage!
     bookById(id: ID!): Book
+    authors: [Author!]!
+    authorById(id: ID!): Author
 }
 
 type Mutation {
-    addBook(title: String!, author: String!, publishedYear: Int!): Book!
+    addBook(input: AddBookInput!): Book!
 }
